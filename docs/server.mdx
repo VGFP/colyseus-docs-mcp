@@ -1,0 +1,480 @@
+import { Callout, Cards, Tabs } from "nextra/components";
+
+# Server
+
+The Colyseus `Server` instance holds the server configuration options, such as transport options, presence, matchmaking driver, etc.
+
+- [**Transport**](/server/transport) is the layer for bidirectional communication between server and client.
+- [**Presence**](/server/presence) is the implementation that enables communication between rooms and/or Node.js processes.
+- [**Driver**](/server/driver) is the storage driver used for storing and querying rooms during matchmaking.
+
+## Overview
+
+The recommended structure to initialize a new Colyseus server is created using `npm create colyseus-app@latest` command.
+
+```sh filename="Terminal"
+npm create colyseus-app@latest ./my-server
+```
+
+You may add your own [Room Definitions](/room/), and [API routes](/server/http-routes) to your server:
+
+```ts {2,6,10-12} filename="app.config.ts"
+import { defineServer, defineRoom } from "colyseus";
+import { MyRoom } from "./rooms/MyRoom";
+
+const server = defineServer({
+    rooms: {
+        my_room: defineRoom(MyRoom),
+    },
+    express: (app) => {
+        // Bind your express routes here:
+        app.get("/", (req, res) => {
+            res.send("It's time to kick ass and chew bubblegum!");
+        });
+    }
+});
+```
+
+---
+
+### Server Options
+
+#### Transport (`transport`)
+
+The Transport Layer is responsible for the networked communication between the server and the client.
+Colyseus uses TCP/WebSockets for communication by default.
+
+Each Transport has its own options you may customize.
+
+<Callout type="info">
+    The default transport is `WebSocketTransport`. See [Transport → WebSocket Transport (ws)](/server/transport/ws) for more details.
+</Callout>
+
+```ts {2,5-7} filename="app.config.ts"
+import { defineServer } from "colyseus";
+import { WebSocketTransport } from "@colyseus/ws-transport";
+
+const server = defineServer({
+    transport: new WebSocketTransport({
+        pingInterval: 10000
+    }),
+});
+```
+
+<Callout type="info">
+    See [Transport](/server/transport/) for more details.
+</Callout>
+
+#### Driver (`driver`)
+
+The match-making driver. Rooms are cached and queried against a Driver implementation. When scaling your Colyseus servers, you may need to provide a `driver` option that fits your needs.
+
+<Callout type="info">
+    See [Driver](/server/driver) for more details.
+</Callout>
+
+#### Presence (`presence`)
+
+When scaling Colyseus through multiple processes / machines, you need to provide a presence server. Read more about [Scalability](/scalability), and the [`Presence API`](/server/presence#api).
+
+``` typescript
+import { defineServer, RedisPresence } from "colyseus";
+
+const server = defineServer({
+    // ...
+    presence: new RedisPresence()
+});
+```
+
+---
+
+#### Select Process ID to Create Room
+
+The `selectProcessIdToCreateRoom` is a callback that allows you to customize which processs the new rooms should be created at, when your deployment uses multiple Colyseus processes.
+
+By default, the process with the **least amount of rooms** is selected to create a new room.
+
+```ts {4-8} filename="app.config.ts"
+import { defineServer } from "colyseus";
+
+const server = defineServer({
+    selectProcessIdToCreateRoom: async function (roomName: string, clientOptions: any) {
+        return (await matchMaker.stats.fetchAll())
+            .sort((p1, p2) => p1.roomCount > p2.roomCount ? 1 : -1)[0]
+            .processId;
+    },
+});
+```
+
+A common alternative is to use the process with least amount of **connections**:
+
+```ts {4-8} filename="app.config.ts"
+import { defineServer } from "colyseus";
+
+const server = defineServer({
+    selectProcessIdToCreateRoom: async function (roomName: string, clientOptions: any) {
+        return (await matchMaker.stats.fetchAll())
+            .sort((p1, p2) => p1.ccu > p2.ccu ? 1 : -1)[0]
+            .processId;
+    },
+});
+```
+
+---
+
+#### Standalone Match-maker (`isStandaloneMatchMaker`)
+
+When set to `true`, this process will only handle matchmaking and will **not** spawn rooms locally. Room creation is delegated to other game server processes via IPC.
+
+Default is `false`.
+
+```ts {4} filename="app.config.ts"
+import { defineServer } from "colyseus";
+
+const server = defineServer({
+    isStandaloneMatchMaker: true,
+});
+```
+
+<Callout type="info">
+    See [Standalone Match-maker](/matchmaker/standalone) for a full setup guide.
+</Callout>
+
+---
+
+#### Development Mode
+
+When `devMode` is enabled, it is capable of restoring previous Rooms and Room State when the server restarts due to a code change, when iteratively updating your room code in a local environment.
+
+Default is `false`.
+
+```ts {4} filename="app.config.ts"
+import { defineServer } from "colyseus";
+
+const server = defineServer({
+    devMode: true,
+});
+```
+
+<Callout type="info">
+    See [Development Mode](/server/devmode).
+</Callout>
+
+---
+
+#### Graceful Shutdown (`gracefullyShutdown`)
+
+Wether to register shutdown routine automatically. Default is `true`.
+
+If disabled, you should call [`gracefullyShutdown()`](#gracefully-shutdown) method manually in your shutdown process.
+
+```ts {4} filename="app.config.ts"
+import { defineServer } from "colyseus";
+
+const server = defineServer({
+    gracefullyShutdown: false,
+});
+```
+
+<Callout type="info">
+    See [Graceful Shutdown](/server/graceful-shutdown/).
+</Callout>
+
+
+---
+
+## Methods
+
+### Define Room Type
+
+Define room types for the match-maker using the `rooms` configuration in `defineServer()`.
+
+- Rooms are **not created** during configuration
+- Rooms are created upon client request ([See frontend methods](/sdk/#methods))
+
+
+**Parameters:**
+
+- `room_name` - The public name of the room. You'll use this name when joining the room from the frontend
+- `RoomClass` - The `Room` class
+- `defaultOptions` - _(optional)_ Default options to provide for room creation and `onAuth`/`onJoin` methods
+
+```ts
+const server = defineServer({
+  rooms: {
+    // Define "chat" room
+    chat: defineRoom(ChatRoom),
+
+    // Define "battle" room
+    battle: defineRoom(BattleRoom),
+
+    // Define "battle" room with custom options
+    battle_woods: defineRoom(BattleRoom, { map: "woods" }),
+  }
+})
+```
+
+<Callout type="info">
+    You may define the same room handler multiple times with different `options`. When [Room#onCreate()](/room#on-create) is called, the `options` will contain the merged values you specified on [Server#define()](/server/#define-room-type) with the options provided by the client SDK.
+</Callout>
+
+---
+
+#### Definition Options
+
+##### Filter By (`.filterBy()`)
+
+Whenever a room is created by the `create()` or `joinOrCreate()` methods, only the `options` defined by the `filterBy()` method are going to be stored internally, and used to filter out rooms in further `join()` or `joinOrCreate()` calls.
+
+
+**Parameters**
+
+- `options: string[]` - a list of option names
+
+**Examples**
+
+<Tabs items={['Filter by "mode" provided by the client', 'Filter by "maxClients" server config']}>
+    <Tabs.Tab>
+    Filter match-making by `mode` option.
+
+    ```ts filename="server.ts"
+    const server = defineServer({
+      rooms: {
+        battle: defineRoom(BattleRoom).filterBy(['mode'])
+      }
+    })
+    ```
+
+    Whenever the room is created, the `mode` option is going to be stored internally.
+
+    ```js filename="client.js"
+    client.joinOrCreate("battle", { mode: "duo" }).then(room => {/* ... */});
+    ```
+
+    You can handle the provided option in the `onCreate()` and/or `onJoin()` to implement the requested feature inside your room implementation.
+
+    ```ts filename="BattleRoom.ts"
+    class BattleRoom extends Room {
+        onCreate(options) {
+            if (options.mode === "duo") {
+                // do something!
+            }
+        }
+        onJoin(client, options) {
+            if (options.mode === "duo") {
+                // put this player into a team!
+            }
+        }
+    }
+    ```
+    </Tabs.Tab>
+
+    <Tabs.Tab>
+    Filter match-making by built-in `maxClients` value.
+
+    The `maxClients` is an internal variable stored for matchmaking, and can be used for filtering too.
+
+    ```ts filename="server.ts"
+    const server = defineServer({
+      rooms: {
+        battle: defineRoom(BattleRoom).filterBy(['maxClients'])
+      }
+    })
+    ```
+
+    The client can then ask to join a room capable of handling a certain number of players.
+
+    ```js filename="client.js"
+    client.joinOrCreate("battle", { maxClients: 10 }).then(room => {/* ... */});
+    client.joinOrCreate("battle", { maxClients: 20 }).then(room => {/* ... */});
+    ```
+    </Tabs.Tab>
+</Tabs>
+
+---
+
+##### Sort By (`.sortBy()`)
+
+You can also give a different priority for joining rooms depending on their information upon creation.
+
+
+The `options` parameter is a key-value object containing the field name in the left, and the sorting direction in the right. Sorting direction can be one of these values: `-1`, `"desc"`, `"descending"`, `1`, `"asc"` or `"ascending"`.
+
+**Example**
+
+<Tabs items={['Sorting by the built-in "clients"']}>
+    <Tabs.Tab>
+    The `clients` is an internal variable stored for matchmaking, which contains the current number of connected clients. On the example below, the rooms with the highest amount of clients connected will have priority. Use `-1`, `"desc"` or `"descending"` for descending order:
+
+    ```typescript
+    const server = defineServer({
+      rooms: {
+        battle: defineRoom(BattleRoom).sortBy({ clients: -1 })
+      }
+    })
+    ```
+
+    To sort by the fewest amount of players, you can do the opposite. Use `1`, `"asc"` or `"ascending"` for ascending order:
+
+    ```typescript
+    const server = defineServer({
+      rooms: {
+        battle: defineRoom(BattleRoom).sortBy({ clients: 1 })
+      }
+    })
+    ```
+    </Tabs.Tab>
+</Tabs>
+
+
+---
+
+##### Realtime Listing for Lobby
+
+To allow the `LobbyRoom` to receive updates from a specific room type, you should define them with realtime listing enabled:
+
+```typescript
+const server = defineServer({
+  rooms: {
+    battle: defineRoom(BattleRoom).enableRealtimeListing()
+  }
+})
+```
+
+<Callout type="info">
+    See [Built-in Rooms → LobbyRoom](/room/built-in/lobby) for more details.
+</Callout>
+
+---
+
+##### Lifecycle Events
+
+You can listen for matchmaking events from outside the room instance scope, such as:
+
+- `"create"` - when a room has been created
+- `"dispose"` - when a room has been disposed
+- `"join"` - when a client join a room
+- `"leave"` - when a client leave a room
+- `"lock"` - when a room has been locked
+- `"unlock"` - when a room has been unlocked
+
+**Usage:**
+
+```typescript
+const server = defineServer({
+  rooms: {
+    chat: defineRoom(ChatRoom)
+      .on("create", (room) => console.log("room created:", room.roomId))
+      .on("dispose", (room) => console.log("room disposed:", room.roomId))
+      .on("join", (room, client) => console.log(client.id, "joined", room.roomId))
+      .on("leave", (room, client) => console.log(client.id, "left", room.roomId))
+  }
+})
+```
+
+<Callout type="warning">
+    Use these events for logging and monitoring purposes only. It is not encouraged to manipulate a room's state through these events. Use the [Room's Lifecycle Events](/room#lifecycle-events) in your room handler instead.
+</Callout>
+
+---
+
+### Remove Room Type
+
+Revert a `.define()` call. Makes a `roomName` unavailable for matchmaking. This
+method is usually not recommended but it may be useful in some scenarios.
+
+```ts
+server.removeRoomType("battle");
+```
+
+---
+
+### Simulate Latency
+
+Colyseus allows you to simulate latency between the server and the client. This is a convenience method for simulating clients with high latency during development.
+
+```ts filename="server.ts"
+// Make sure to never call the `simulateLatency()` method in production.
+if (process.env.NODE_ENV !== "production") {
+
+  // simulate 200ms latency between server and client.
+  server.simulateLatency(200);
+}
+```
+
+<Callout type="warning">
+    Make sure to never enable this feature in production environments.
+</Callout>
+
+---
+
+### Start Listening
+
+Binds the [Transport](/server/transport) layer into the specified port.
+
+```ts {5} filename="src/app.config.ts"
+import { defineServer } from "colyseus";
+const server = defineServer({
+    // ...
+});
+server.listen(2567);
+```
+
+---
+
+### On Before Shutdown
+
+Register a custom callback that is called **before** the Graceful Shutdown routine starts.
+
+```ts filename="server.ts"
+server.onBeforeShutdown(async () => {
+    // ... custom logic
+});
+```
+
+<Callout type="info">
+    See [Graceful Shutdown](/server/graceful-shutdown/).
+</Callout>
+
+---
+
+### On Shutdown
+
+Register a custom callback that is called **after** the graceful shutdown is fully complete.
+
+```typescript
+server.onShutdown(async () => {
+    // ... custom logic
+});
+```
+
+<Callout type="info">
+    See [Graceful Shutdown](/server/graceful-shutdown/).
+</Callout>
+
+---
+
+### Graceful Shutdown
+
+Triggers the Graceful Shutdown routine.
+
+```ts filename="app.config.ts"
+server.gracefullyShutdown();
+```
+
+This method is called automatically when the process received `SIGINT` or `SIGTERM` signal.
+
+If `gracefullyShutdown: false` has been provided on `Server` constructor, you should call this method manually.
+
+<Callout type="info">
+    See [Graceful Shutdown](/server/graceful-shutdown/).
+</Callout>
+
+---
+
+## Next Steps
+
+- [Room API](/room) - Implement game sessions and handle client connections
+- [State Synchronization](/state) - Define and sync shared game state
+- [HTTP Routes](/server/http-routes) - Add custom REST endpoints
+- [Deployment](/deployment) - Deploy your server to production

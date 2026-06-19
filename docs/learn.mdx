@@ -1,0 +1,56 @@
+import { Tabs, Callout } from "nextra/components";
+
+# Learn Multiplayer Game Development with Colyseus
+
+Explore working demo projects, watch conference talks, and see how a single authoritative Colyseus game server powers clients across Unity, Godot, Defold, GameMaker, Haxe, Construct 3, and the Web.
+
+## Demo Projects
+
+Each demo runs from a single authoritative server with multiple client implementations — one per game engine. Browse the source code to see exactly how each SDK connects, synchronizes state, and handles real-time gameplay with Colyseus.
+
+<Tabs items={["Realtime Tanks Multiplayer", "Turn-based 'UNO' Card Game"]} storageKey="demo-project-tab">
+
+    <Tabs.Tab>
+
+    | Client | Platforms | Links | Screenshot |
+    |---|---|---|---|
+    | PlayCanvas | Web | [Play](https://colyseus.io/realtime-tanks-demo/web-playcanvas/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/web-playcanvas) | ![Tanks demo in PlayCanvas](/demos/tanks/web-playcanvas.webp) |
+    | GameMaker | Windows, macOS, Linux, HTML5 | [Play](https://colyseus.io/realtime-tanks-demo/gamemaker/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/gamemaker) | ![Tanks demo in GameMaker](/demos/tanks/gamemaker.webp) |
+    | Godot | Windows, macOS, Linux, HTML5, iOS, Android | [Play](https://colyseus.io/realtime-tanks-demo/godot/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/godot) | ![Tanks demo in Godot](/demos/tanks/godot.webp) |
+    | Defold | Windows, macOS, Linux, HTML5, iOS, Android | [Play](https://colyseus.io/realtime-tanks-demo/defold/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/defold) | ![Tanks demo in Defold](/demos/tanks/defold.webp) |
+    | Haxe + Heaps | Web, Native (HL/C) | [Play](https://colyseus.io/realtime-tanks-demo/haxe/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/haxe) | ![Tanks demo in Haxe](/demos/tanks/haxe.webp) |
+    | Unity | Windows, macOS, Linux, WebGL, iOS, Android | [Play](https://colyseus.io/realtime-tanks-demo/unity/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/unity) | ![Tanks demo in Unity](/demos/tanks/unity.webp) |
+    | Three.js | Web | [Play](https://colyseus.io/realtime-tanks-demo/web-threejs/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/web-threejs) | ![Tanks demo in Three.js](/demos/tanks/web-threejs.webp) |
+    | Construct 3 | Web | [Play](https://colyseus.io/realtime-tanks-demo/construct3/) · [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/construct3) | ![Tanks demo in Construct 3](/demos/tanks/construct3.webp) |
+    | MonoGame | Windows, macOS, Linux | [Source-code](https://github.com/colyseus/realtime-tanks-demo/tree/master/monogame) | ![Tanks demo in MonoGame](/demos/tanks/monogame.webp) |
+
+    > Source code: [colyseus/realtime-tanks-demo](https://github.com/colyseus/realtime-tanks-demo)
+
+    </Tabs.Tab>
+
+    <Tabs.Tab>
+
+    | Client | Platforms | Links | Screenshot |
+    |---|---|---|---|
+    | React + R3F | Web | [Source-code](https://github.com/colyseus/turnbased-cards-demo/tree/main/web-react) | ![UNO demo in React](/demos/uno/web-react.webp) |
+    | GameMaker | Windows, macOS, Linux, HTML5 | [Source-code](https://github.com/colyseus/turnbased-cards-demo/tree/main/gamemaker) | ![UNO demo in GameMaker](/demos/uno/gamemaker.webp) |
+    | Godot | Windows, macOS, Linux, HTML5, iOS, Android | [Source-code](https://github.com/colyseus/turnbased-cards-demo/tree/main/godot) | ![UNO demo in Godot](/demos/uno/godot.webp) |
+    | Defold | Windows, macOS, Linux, HTML5, iOS, Android | [Source-code](https://github.com/colyseus/turnbased-cards-demo/tree/main/defold) | ![UNO demo in Defold](/demos/uno/defold.webp) |
+    | Haxe + Heaps | Web, Native (HL/C) | [Source-code](https://github.com/colyseus/turnbased-cards-demo/tree/main/haxe) | ![UNO demo in Haxe](/demos/uno/haxe.webp) |
+    | Unity | Windows, macOS, Linux, WebGL, iOS, Android | [Source-code](https://github.com/colyseus/turnbased-cards-demo/tree/main/unity) | ![UNO demo in Unity](/demos/uno/unity.webp) |
+
+    <Callout type="warning">
+        More client implementations (Construct 3) are coming soon!
+    </Callout>
+
+    > Source code: [colyseus/turnbased-cards-demo](https://github.com/colyseus/turnbased-cards-demo)
+
+    </Tabs.Tab>
+
+</Tabs>
+
+## Framework Overview Talk
+
+Watch Endel Dreyer's talk at JS GameDev Summit 2022, organized by [GitNation](https://gitnation.org/), for a walkthrough of how Colyseus handles authoritative game state, client synchronization, and room-based matchmaking.
+
+<iframe width="100%" height="400" src="https://www.youtube.com/embed/KnN6nRtfL44?start=260" title="Colyseus Framework Overview - JS GameDev Summit 2022" style={{ border: 0 }} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>

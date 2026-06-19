@@ -1,0 +1,285 @@
+---
+title: "Colyseus SDK for Unity"
+description: "Install the Colyseus Unity SDK via Unity Package Manager. Build real-time multiplayer games in Unity with room management and state synchronization."
+---
+import { unity } from "../../components/icons/platforms"
+import { Callout, Steps, Tabs } from 'nextra/components'
+import { PeopleIcon, DevicesIcon } from '@primer/octicons-react'
+
+# Unity SDK
+
+## Install package
+
+<Tabs items={['Unity Package Manager (UPM)', 'From .unitypackage (legacy)']}>
+    <Tabs.Tab>
+        - Go to **Window → Package Management → Package Manager**. Click "+" button, then select "Add package from git URL..."
+        - Enter Git URL: `https://github.com/colyseus/colyseus-unity-sdk.git#upm`
+        - Click "ADD"
+
+        Click to import the example project in order to test the built-in demonstration.
+    </Tabs.Tab>
+
+    <Tabs.Tab>
+        - Download the latest [Colyseus Unity SDK](https://github.com/colyseus/colyseus-unity3d/releases/latest/download/Colyseus_Plugin.unitypackage)
+        - Import the `Colyseus_Plugin.unitypackage` contents into your project.
+
+        The `Colyseus_Plugin.unitypackage` contains an example project under `Assets/Colyseus/Example` you can use as a reference.
+    </Tabs.Tab>
+</Tabs>
+
+---
+
+### Testing from Unity Editor
+
+Starting with Unity 6000.1.0b1, Unity integrates [Multiplayer Play Mode](https://docs-multiplayer.unity3d.com/mppm/current/about/), enabling you to test your Colyseus-based multiplayer game with multiple clients directly within the Unity Editor, without needing to build the application.
+
+- See how to install [Multiplayer Play Mode](https://docs-multiplayer.unity3d.com/mppm/current/install/)
+- Alternatively, you can use [ParrelSync](https://github.com/VeriorPies/ParrelSync) for older versions of Unity.
+
+## SDK Example Project
+
+The example project [included in the SDK package](https://github.com/colyseus/colyseus-unity-sdk/tree/master/Assets/Colyseus/Runtime/Example~) does not contain any visual components or UI. It contains the majority of important method calls you would be using in a real-world application.
+
+![Import Example](/getting-started/unity-sdk-import-example.png)
+
+- Joining into a custom room with Messages and State Synchronization
+- Joining into a [<PeopleIcon/> LobbyRoom](/room/built-in/lobby) and listening to its messages
+- Joining into a [<PeopleIcon/> QueueRoom](/room/built-in/queue) and listening to its messages
+- [Consuming a seat reservation](/sdk#consume-seat-reservation) from QueueRoom and joining into the match room
+
+### Running the test server locally
+
+To run the test server locally, you will need to run the following commands in your terminal:
+
+```sh filename="Terminal"
+git clone https://github.com/colyseus/sdks-test-server
+cd sdks-test-server
+npm install
+npm start
+```
+
+<Callout type="info">
+    You can see the source code for the test server [here](https://github.com/colyseus/sdks-test-server).
+</Callout>
+
+You should be able to see the server running at `http://localhost:2567`, and the example project will be able to connect to it.
+
+## Quick Example
+
+This example shows how to connect to a room, listen for state changes via Callbacks, and send messages.
+
+```csharp filename="NetworkManager.cs"
+using UnityEngine;
+using Colyseus;
+using Colyseus.Schema;
+
+public class NetworkManager : MonoBehaviour
+{
+    Client client;
+    Room<MyRoomState> room;
+
+    async void Start()
+    {
+        client = new Client("ws://localhost:2567");
+
+        room = await client.JoinOrCreate<MyRoomState>("my_room");
+        Debug.Log("Joined room: " + room.Id);
+
+        // Get state callbacks handler
+        var callbacks = Callbacks.Get(room);
+
+        // Listen for changes on a state property
+        callbacks.Listen(state => state.currentTurn, (currentValue, previousValue) => {
+            Debug.Log($"Turn changed: {previousValue} -> {currentValue}");
+        });
+
+        // Listen for players being added
+        callbacks.OnAdd(state => state.players, (sessionId, player) => {
+            Debug.Log($"Player joined: {sessionId}");
+
+            callbacks.Listen(player, p => p.hp, (currentHp, previousHp) => {
+                Debug.Log($"Player {sessionId} hp: {currentHp}");
+            });
+        });
+
+        // Listen for players being removed
+        callbacks.OnRemove(state => state.players, (sessionId, player) => {
+            Debug.Log($"Player left: {sessionId}");
+        });
+
+        // Send a message to the server
+        room.Send("move", new { x = 10f, y = 20f });
+
+        // Listen for messages from the server
+        room.OnMessage<string>("chat", (message) => {
+            Debug.Log("Chat: " + message);
+        });
+    }
+
+    async void OnDestroy()
+    {
+        if (room != null) await room.Leave();
+    }
+}
+```
+
+## SDK API
+
+Navigate to the [<DevicesIcon/> Client SDK](/sdk) for API Reference, and select the **C# (Unity)** tab.
+
+### State Schema Codegen
+
+For compiled languages like C#, you need to generate client-side schema classes that match your server's state structure. Run the following command from your server directory:
+
+```sh filename="Terminal"
+npx schema-codegen src/rooms/schema/* --csharp --output ../Assets/Scripts/States/
+```
+
+<Callout type="info">
+    See the full [State Schema Codegen documentation](/sdk/state-sync-callbacks#frontend-schema-generation) for more options and details.
+</Callout>
+
+### DynamicSchema (Skip Code Generation)
+
+If you want to skip the code generation step entirely, you can use `DynamicSchema` instead of generated schema classes. `DynamicSchema` builds its type metadata at runtime from the server handshake, so no generated files are needed.
+
+```csharp filename="NetworkManager.cs"
+using UnityEngine;
+using Colyseus;
+using Colyseus.Schema;
+
+public class NetworkManager : MonoBehaviour
+{
+    Client client;
+    Room<DynamicSchema> room;
+
+    async void Start()
+    {
+        client = new Client("ws://localhost:2567");
+
+        room = await client.JoinOrCreate<DynamicSchema>("my_room");
+        Debug.Log("Joined room: " + room.Id);
+
+        // Access state fields dynamically
+        var players = room.State.Get<MapSchema<DynamicSchema>>("players");
+        var self = players[room.SessionId];
+        var hp = self.Get<int>("hp");
+
+        // Callbacks use string-based property names instead of expressions
+        var callbacks = Callbacks.Get(room);
+
+        callbacks.Listen<string>("currentTurn", (currentValue, previousValue) => {
+            Debug.Log($"Turn changed: {previousValue} -> {currentValue}");
+        });
+
+        callbacks.OnAdd<DynamicSchema>("players", (sessionId, player) => {
+            Debug.Log($"Player joined: {sessionId}");
+
+            // Access nested collections
+            var items = player.Get<ArraySchema<DynamicSchema>>("items");
+        });
+
+        callbacks.OnRemove<DynamicSchema>("players", (sessionId, player) => {
+            Debug.Log($"Player left: {sessionId}");
+        });
+    }
+
+    async void OnDestroy()
+    {
+        if (room != null) await room.Leave();
+    }
+}
+```
+
+<Callout type="warning">
+    `DynamicSchema` trades compile-time type safety for convenience. You won't get IDE autocomplete on state fields, and type errors will only surface at runtime. For production projects, [Schema Codegen](#state-schema-codegen) is recommended.
+</Callout>
+
+### Message Types Codegen
+
+The same `schema-codegen` command also generates C# classes for any TypeScript interface containing `"Message"` in its name. This allows you to use strongly-typed message objects on the client side.
+
+For example, given the following server-side code:
+
+```ts filename="src/rooms/MyRoom.ts"
+interface MoveMessage {
+  x: number;
+  y: number;
+}
+
+// ...
+
+messages = {
+  move: (client: Client, message: MoveMessage) => {
+    // handle move
+  }
+}
+```
+
+Running the codegen command will automatically generate a matching C# class:
+
+```csharp filename="Generated C# output"
+public class MoveMessage {
+    public float x;
+    public float y;
+}
+```
+
+You can then use these classes when sending and receiving messages on the Unity client:
+
+```csharp filename="Sending a message to the server"
+room.Send("move", new MoveMessage() { x = 1.0f, y = 2.0f });
+```
+
+The same applies to messages sent from the server to the client. For example, given a server-side interface:
+
+```ts filename="src/rooms/MyRoom.ts"
+interface EventMessage {
+  type: string;
+  data: string;
+}
+
+// ...
+
+onJoin(client: Client) {
+  client.send("event", { type: "welcome", data: "Hello!" } as EventMessage);
+}
+```
+
+You can listen for it on the Unity client with the generated type:
+
+```csharp filename="Receiving a message from the server"
+room.OnMessage<EventMessage>("event", (message) => {
+    Debug.Log(message.type);
+    Debug.Log(message.data);
+});
+```
+
+## Debugging
+
+### Editor Debug Panel (experimental)
+
+The editor debug panel allows you to inspect the room state and messages in real-time during development, simulate high latency conditions, connection drops, and more.
+
+You can enable the Editor Debug Panel at **Window → Colyseus → Room Inspector**
+
+![Editor Debug Panel](/getting-started/unity-sdk-debug.png)
+
+### Breakpoints
+
+If you set a breakpoint in your application while the WebSocket connection is open, the connection will be closed automatically after 3 seconds due to inactivity. To prevent the WebSocket connection from dropping, use `pingInterval: 0` during development:
+
+```ts filename="app.config.ts"
+import { defineServer } from "colyseus";
+import { WebSocketTransport } from "@colyseus/ws-transport";
+
+const server = defineServer({
+    // ...
+    transport: new WebSocketTransport({
+        pingInterval: 0, // <--- HERE
+    }),
+    // ...
+});
+```
+
+Make sure to have a `pingInterval` higher than `0` on production. The default `pingInterval` value is `3000`.

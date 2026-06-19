@@ -1,0 +1,57 @@
+---
+title: "Colyseus SDK for Construct 3"
+description: "Add real-time multiplayer to Construct 3 games with the Colyseus SDK plugin. Install, configure, and connect to Colyseus rooms from Construct 3."
+---
+import { construct3 } from "../../components/icons/platforms"
+import { Callout } from 'nextra/components'
+import { DownloadIcon, CodeIcon } from '@primer/octicons-react'
+
+# Construct 3
+
+<Callout type="info">
+    [Launch Construct3 FREE TRIAL here](https://www.construct.net/a/429195?t=construct3freetrial).
+</Callout>
+
+## Installation
+
+- [<DownloadIcon/> Download Construct 3 SDK](https://www.construct.net/en/make-games/addons/111/colyseus-multiplayer-sdk) ([<CodeIcon/> View source-code](https://github.com/colyseus/colyseus-construct3))
+
+<Callout type="warning">
+    **You need a server to use Colyseus!**
+
+    Construct has well-known existing features to "host" a multiplayer session from the frontend. This is not possible when using Colyseus. Colyseus is an authoritative **server**, written in Node.js. You can't let your frontend host the game sessions directly.
+</Callout>
+
+## Example project
+
+Please explore this demonstration project to understand how to use Colyseus with Construct3.
+
+- [<DownloadIcon/> Download `.c3p` and server files](https://github.com/colyseus/construct3-demo/archive/refs/heads/master.zip) ([<CodeIcon/> View source-code](https://github.com/colyseus/construct3-demo))
+- Open the `RawUsage.c3p` file on [Construct3 Editor ↗](https://www.construct.net/a/429195?t=construct3).
+- Start the local server by running `npm install` and then `npm start` on the `server` folder.
+
+The example project covers the core concepts of using Colyseus with Construct 3:
+
+### Joining a Room
+
+Use the "Join Room" action to connect to a room on the server. Once connected, you can listen for incoming messages using "On Message" triggers, and handle disconnection with "On Leave".
+
+![](/construct3/join-room-handle-messages.png)
+
+### Listening for changes in the State
+
+Use "On State Change" to react whenever the server updates the room state. Access individual state properties using the expression syntax to read synchronized values like scores, positions, or game phase.
+
+![](/construct3/state-change.png)
+
+### Listening for add/remove events on Maps and Arrays within the State
+
+Track when items are added to or removed from collections (Maps and Arrays) in the state. This is essential for handling dynamic lists like players joining/leaving or inventory changes.
+
+![](/construct3/state-items-add-or-remove.png)
+
+## Next Steps
+
+- [Client SDK API Reference](/sdk) - Full API documentation for all methods, events, and room operations
+- [State Synchronization](/state) - Understanding Schema definitions
+- [Room API](/room) - Server-side room implementation
