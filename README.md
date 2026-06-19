@@ -36,7 +36,7 @@ colyseus-docs-mcp
 ```
 
 The server speaks JSON-RPC over stdio, so running the binary directly just waits
-for MCP messages on stdin — point an MCP client at it (see below) rather than
+for MCP messages on stdin - point an MCP client at it (see below) rather than
 running it by hand.
 
 ### From source
@@ -52,8 +52,8 @@ node dist/index.js      # speaks JSON-RPC over stdio
 You can sanity-check the server without an MCP-aware client:
 
 ```sh
-npm run smoke       # node scripts/smoke-test.mjs — exercises every tool/resource
-npm run lint        # node scripts/lint-preprocessed.mjs — validates MDX stripping
+npm run smoke       # node scripts/smoke-test.mjs - exercises every tool/resource
+npm run lint        # node scripts/lint-preprocessed.mjs - validates MDX stripping
 npm test            # build + lint + smoke
 ```
 
@@ -92,7 +92,7 @@ For a local build, use the absolute path to `dist/index.js`:
 }
 ```
 
-Restart opencode after saving the file — MCP servers are loaded once at startup.
+Restart opencode after saving the file - MCP servers are loaded once at startup.
 
 ### Other MCP clients (Claude Code, Cursor, etc.)
 
@@ -140,7 +140,7 @@ Returns the preprocessed Markdown body of a single page.
 }
 ```
 
-The slug lookup is forgiving — `"state"`, `"/state"`, `"state/"`, and
+The slug lookup is forgiving - `"state"`, `"/state"`, `"state/"`, and
 `"index"` are all accepted.
 
 ### `search_docs`
@@ -198,7 +198,7 @@ Example:
 
 Pointing `COLYSEUS_DOCS_PATH` at a fresh clone of
 <https://github.com/colyseus/docs> is the easiest way to pull in upstream
-changes — the server reads MDX at startup, so just restart it after a `git pull`.
+changes - the server reads MDX at startup, so just restart it after a `git pull`.
 
 ## Updating the bundled docs
 
@@ -215,16 +215,29 @@ npm run lint && npm run smoke
 
 ## Releasing
 
-Releases are automated via GitHub Actions. To publish a new version to npm:
+The package version mirrors the Colyseus version whose docs are bundled, with an
+`-mcp.N` suffix for successive MCP-only revisions against the same upstream
+release (e.g. `0.17.10-mcp.1`, `0.17.10-mcp.2`, …). When you sync `docs/` from
+upstream, bump the upstream segment and reset the MCP counter:
 
 ```sh
-npm version patch   # or minor / major
+# After `npm run lint && npm run smoke` pass with the refreshed docs:
+
+# New upstream release → reset mcp counter:
+npm version 0.18.0-mcp.1
+
+# Same upstream, new MCP-only change → bump mcp counter:
+npm version prerelease --preid mcp   # 0.17.10-mcp.1 → 0.17.10-mcp.2
+
 git push --follow-tags
 ```
 
 Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds and
 publishes to npm (with provenance). The `NPM_TOKEN` secret must be set in the
 repository's Actions secrets.
+
+> Pre-release upstream tags (e.g. `0.18.0-preview.1`) are mirrored as
+> `0.18.0-preview.1-mcp.1`.
 
 ## Project layout
 
@@ -249,4 +262,4 @@ colyseus-docs-mcp/
 
 ## License
 
-MIT (inherited from the upstream Colyseus docs — see `LICENSE`).
+MIT (inherited from the upstream Colyseus docs - see `LICENSE`).

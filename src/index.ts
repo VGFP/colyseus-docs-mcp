@@ -38,7 +38,7 @@ import {
 import { searchDocs, type SearchHit } from "./lib/search.js";
 
 const SERVER_NAME = "colyseus-docs-mcp";
-const SERVER_VERSION = "0.1.0";
+const SERVER_VERSION = "0.17.10-mcp.1";
 
 const docsDir = resolveDocsDir();
 let docs: LoadedDoc[];

@@ -1,6 +1,6 @@
 {
   "name": "colyseus-docs-mcp",
-  "version": "0.1.0",
+  "version": "0.17.10-mcp.1",
   "description": "MCP server exposing the Colyseus (Node.js multiplayer framework) documentation so AI agents can browse, read, and search it.",
   "type": "module",
   "main": "dist/index.js",
